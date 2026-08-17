@@ -1,0 +1,42 @@
+# requirements_windows.txt
+# Install with: pip install -r requirements_windows.txt
+
+# Core
+pandas>=2.0.0
+numpy>=1.24.0
+python-dotenv>=1.0.0
+colorama>=0.4.6          # Windows terminal color support
+
+# Database
+psycopg2-binary>=2.9.0   # Windows: download installer from postgresql.org if this fails
+
+# Web / News
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+
+# NLP — Windows CPU optimised
+# FinBERT (heavy — loads ~1.5GB RAM)
+transformers>=4.35.0
+# PyTorch CPU-only for Windows (smaller download than full torch)
+# Install separately:
+# pip install torch --index-url https://download.pytorch.org/whl/cpu
+vaderSentiment>=3.3.2    # lightweight fallback
+
+# Machine Learning
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+
+# API / Dashboard
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# Visualization
+plotly>=5.17.0
+
+# MT5 (Windows: native — no Wine needed!)
+MetaTrader5>=5.0.45
+
+# Utilities
+python-dateutil>=2.8.2
+pytz>=2023.3
+tqdm>=4.66.0

@@ -1,0 +1,36 @@
+[Unit]
+Description=AI Forex Data Collection Scheduler
+Documentation=https://github.com/yourname/ai_forex_system
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+# ── Change these two lines to match your system ──────────────
+User=YOUR_USERNAME
+WorkingDirectory=/home/YOUR_USERNAME/ai_forex_system
+
+# ── Python environment ────────────────────────────────────────
+# If using venv:
+ExecStart=/home/YOUR_USERNAME/ai_forex_system/venv/bin/python -m scheduler.run_scheduler
+# If using system Python:
+# ExecStart=/usr/bin/python3 -m scheduler.run_scheduler
+
+# ── Environment file (your API keys) ─────────────────────────
+EnvironmentFile=/home/YOUR_USERNAME/ai_forex_system/.env
+
+# ── Restart policy ────────────────────────────────────────────
+Restart=always
+RestartSec=30
+StartLimitInterval=300
+StartLimitBurst=5
+
+# ── Output ────────────────────────────────────────────────────
+StandardOutput=append:/home/YOUR_USERNAME/ai_forex_system/logs/systemd.log
+StandardError=append:/home/YOUR_USERNAME/ai_forex_system/logs/systemd.log
+
+# ── Resource limits ───────────────────────────────────────────
+TimeoutStartSec=60
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

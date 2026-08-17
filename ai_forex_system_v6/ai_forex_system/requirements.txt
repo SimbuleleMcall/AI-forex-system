@@ -1,0 +1,42 @@
+# Core
+pandas>=2.0.0
+numpy>=1.24.0
+python-dotenv>=1.0.0
+
+# Database
+psycopg2-binary>=2.9.0
+
+# Web scraping / news
+requests>=2.31.0
+beautifulsoup4>=4.12.0
+
+# NLP / Sentiment
+transformers>=4.35.0
+torch>=2.0.0
+vaderSentiment>=3.3.2
+
+# Machine Learning
+scikit-learn>=1.3.0
+xgboost>=2.0.0
+
+# Technical Analysis
+ta-lib>=0.4.28  # requires TA-Lib C library: sudo apt install libta-lib-dev
+
+# API / Dashboard
+fastapi>=0.104.0
+uvicorn>=0.24.0
+
+# Visualization
+plotly>=5.17.0
+matplotlib>=3.7.0
+
+# MT5 (Linux via Wine)
+MetaTrader5>=5.0.45
+
+# Backtesting
+backtrader>=1.9.78
+
+# Utilities
+python-dateutil>=2.8.2
+pytz>=2023.3
+tqdm>=4.66.0

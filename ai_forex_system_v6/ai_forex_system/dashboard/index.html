@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Forex Intelligence System</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600&family=Space+Grotesk:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg:       #0a0c0f;
+    --surface:  #111418;
+    --border:   #1e2329;
+    --border2:  #2a3140;
+    --text:     #c8d4e3;
+    --muted:    #506070;
+    --green:    #00e676;
+    --green2:   #00c853;
+    --red:      #ff4444;
+    --amber:    #ffab00;
+    --blue:     #40c4ff;
+    --purple:   #b388ff;
+    --mono:     'JetBrains Mono', monospace;
+    --sans:     'Space Grotesk', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 28px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--mono); font-size: 13px; letter-spacing: 0.05em;
+    color: var(--green);
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+
+  .status-bar {
+    display: flex; align-items: center; gap: 20px;
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+
+  .status-badge {
+    padding: 3px 10px; border-radius: 3px;
+    border: 1px solid var(--green);
+    color: var(--green); font-size: 10px; letter-spacing: 0.08em;
+  }
+
+  /* ── Layout ── */
+  .main { padding: 24px 28px; max-width: 1600px; margin: 0 auto; }
+
+  /* ── Stat cards ── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 18px 20px;
+    position: relative; overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 3px;
+    background: var(--accent, var(--green));
+  }
+
+  .stat-label {
+    font-size: 10px; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    margin-bottom: 8px; font-family: var(--mono);
+  }
+
+  .stat-value {
+    font-family: var(--mono); font-size: 26px; font-weight: 600;
+    color: var(--accent, var(--text)); line-height: 1;
+  }
+
+  .stat-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+  /* ── Grid panels ── */
+  .panels {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px; margin-bottom: 16px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden;
+  }
+
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 11px; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted);
+    font-family: var(--mono);
+  }
+
+  .panel-header span { color: var(--text); font-weight: 500; }
+
+  .panel-body { padding: 0; }
+
+  /* ── News feed ── */
+  .news-item {
+    display: grid;
+    grid-template-columns: 60px 1fr 80px 70px;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px; transition: background 0.15s;
+  }
+
+  .news-item:hover { background: rgba(255,255,255,0.02); }
+  .news-item:last-child { border-bottom: none; }
+
+  .news-time { font-family: var(--mono); color: var(--muted); font-size: 11px; }
+  .news-headline { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .news-currency { font-family: var(--mono); font-size: 11px; color: var(--blue); text-align: center; }
+
+  .sentiment-bar {
+    height: 4px; border-radius: 2px;
+    background: var(--border2); position: relative;
+  }
+
+  .sentiment-fill {
+    position: absolute; top: 0; height: 100%; border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+
+  /* ── Impact badge ── */
+  .badge {
+    display: inline-block; padding: 2px 7px; border-radius: 3px;
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.05em;
+  }
+
+  .badge-high   { background: rgba(255,68,68,0.15);  color: var(--red);    border: 1px solid rgba(255,68,68,0.3);  }
+  .badge-medium { background: rgba(255,171,0,0.15);  color: var(--amber);  border: 1px solid rgba(255,171,0,0.3);  }
+  .badge-low    { background: rgba(64,196,255,0.1);  color: var(--blue);   border: 1px solid rgba(64,196,255,0.2); }
+
+  /* ── Pattern table ── */
+  .pattern-row {
+    display: grid;
+    grid-template-columns: 180px 60px 1fr 70px;
+    align-items: center; gap: 12px;
+    padding: 10px 18px;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+  }
+
+  .pattern-row:hover { background: rgba(255,255,255,0.02); }
+  .pattern-row:last-child { border-bottom: none; }
+
+  .pattern-name { font-family: var(--mono); color: var(--purple); font-size: 11px; }
+  .confirm-rate { font-family: var(--mono); font-weight: 600; }
+
+  .progress-bar {
+    height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill { height: 100%; border-radius: 2px; background: var(--green2); }
+
+  /* ── Chart panel ── */
+  .chart-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 18px;
+    margin-bottom: 16px;
+  }
+
+  .chart-title {
+    font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--muted); font-family: var(--mono); margin-bottom: 16px;
+  }
+
+  canvas { max-height: 200px; }
+
+  /* ── Signal display ── */
+  .signal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px; padding: 20px 24px;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 24px;
+  }
+
+  .signal-action {
+    font-family: var(--mono); font-size: 28px; font-weight: 600;
+    min-width: 100px;
+  }
+
+  .signal-buy  { color: var(--green); }
+  .signal-sell { color: var(--red);   }
+  .signal-none { color: var(--muted); }
+
+  .signal-details { flex: 1; }
+  .signal-reason  { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+
+  .prob-bars { display: flex; flex-direction: column; gap: 6px; }
+  .prob-bar-row { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; }
+  .prob-bar-label { width: 100px; color: var(--muted); }
+  .prob-bar-track { flex: 1; height: 6px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .prob-bar-fill  { height: 100%; border-radius: 3px; transition: width 0.5s ease; }
+  .prob-value { width: 40px; text-align: right; }
+
+  /* ── Footer ── */
+  footer {
+    text-align: center; padding: 20px;
+    font-family: var(--mono); font-size: 10px;
+    color: var(--muted); border-top: 1px solid var(--border);
+  }
+
+  /* ── Ticker ── */
+  .ticker {
+    background: var(--surface); border-bottom: 1px solid var(--border);
+    padding: 6px 28px; display: flex; gap: 32px;
+    overflow: hidden; font-family: var(--mono); font-size: 11px;
+  }
+
+  .tick-pair { display: flex; align-items: center; gap: 6px; }
+  .tick-name { color: var(--muted); }
+  .tick-price { color: var(--text); font-weight: 500; }
+  .tick-chg.pos { color: var(--green); }
+  .tick-chg.neg { color: var(--red);   }
+
+  /* ── Refresh indicator ── */
+  .refresh-spinner {
+    width: 10px; height: 10px; border-radius: 50%;
+    border: 1.5px solid var(--border2);
+    border-top-color: var(--green);
+    animation: spin 1s linear infinite;
+    display: none;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .refreshing .refresh-spinner { display: block; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    AI_FOREX_INTELLIGENCE / v1.0
+  </div>
+  <div class="status-bar">
+    <span id="last-update">--:--:--</span>
+    <div class="refresh-spinner" id="spinner"></div>
+    <div class="status-badge">PAPER MODE</div>
+  </div>
+</header>
+
+<!-- Live ticker -->
+<div class="ticker" id="ticker">
+  <div class="tick-pair"><span class="tick-name">EUR/USD</span><span class="tick-price" id="t-eurusd">1.0850</span><span class="tick-chg pos" id="c-eurusd">+0.0012</span></div>
+  <div class="tick-pair"><span class="tick-name">GBP/USD</span><span class="tick-price" id="t-gbpusd">1.2650</span><span class="tick-chg neg" id="c-gbpusd">-0.0008</span></div>
+  <div class="tick-pair"><span class="tick-name">USD/JPY</span><span class="tick-price" id="t-usdjpy">149.50</span><span class="tick-chg pos" id="c-usdjpy">+0.32</span></div>
+  <div class="tick-pair"><span class="tick-name">AUD/USD</span><span class="tick-price" id="t-audusd">0.6550</span><span class="tick-chg neg" id="c-audusd">-0.0005</span></div>
+  <div class="tick-pair"><span class="tick-name">USD/CAD</span><span class="tick-price" id="t-usdcad">1.3600</span><span class="tick-chg pos" id="c-usdcad">+0.0018</span></div>
+</div>
+
+<div class="main">
+
+  <!-- Latest signal -->
+  <div class="signal-box" id="signal-box">
+    <div class="signal-action signal-none" id="signal-action">STANDBY</div>
+    <div class="signal-details">
+      <div class="signal-reason" id="signal-reason">Awaiting next high-impact event...</div>
+      <div class="prob-bars">
+        <div class="prob-bar-row">
+          <span class="prob-bar-label">Confirmation</span>
+          <div class="prob-bar-track"><div class="prob-bar-fill" id="pb-conf" style="width:0%;background:#00e676"></div></div>
+          <span class="prob-value" id="pv-conf">0%</span>
+        </div>
+        <div class="prob-bar-row">
+          <span class="prob-bar-label">Neutral</span>
+          <div class="prob-bar-track"><div class="prob-bar-fill" id="pb-neut" style="width:0%;background:#506070"></div></div>
+          <span class="prob-value" id="pv-neut">0%</span>
+        </div>
+        <div class="prob-bar-row">
+          <span class="prob-bar-label">Rejection</span>
+          <div class="prob-bar-track"><div class="prob-bar-fill" id="pb-rej" style="width:0%;background:#ff4444"></div></div>
+          <span class="prob-value" id="pv-rej">0%</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats row -->
+  <div class="stats-grid">
+    <div class="stat-card" style="--accent:#00e676">
+      <div class="stat-label">News Events</div>
+      <div class="stat-value" id="st-news">—</div>
+      <div class="stat-sub">collected</div>
+    </div>
+    <div class="stat-card" style="--accent:#40c4ff">
+      <div class="stat-label">Candles Stored</div>
+      <div class="stat-value" id="st-candles">—</div>
+      <div class="stat-sub">OHLCV records</div>
+    </div>
+    <div class="stat-card" style="--accent:#b388ff">
+      <div class="stat-label">Correlations</div>
+      <div class="stat-value" id="st-corr">—</div>
+      <div class="stat-sub">analyzed</div>
+    </div>
+    <div class="stat-card" style="--accent:#ffab00">
+      <div class="stat-label">Win Rate</div>
+      <div class="stat-value" id="st-winrate">—</div>
+      <div class="stat-sub">confirmation rate</div>
+    </div>
+    <div class="stat-card" style="--accent:#ff4444">
+      <div class="stat-label">Open Trades</div>
+      <div class="stat-value" id="st-trades">—</div>
+      <div class="stat-sub">positions</div>
+    </div>
+  </div>
+
+  <!-- Sentiment chart -->
+  <div class="chart-panel">
+    <div class="chart-title">Sentiment Score — Last 30 Events</div>
+    <canvas id="sentiment-chart"></canvas>
+  </div>
+
+  <!-- Main panels -->
+  <div class="panels">
+    <!-- News feed -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Live News Feed</span>
+        <span id="news-count">0 events</span>
+      </div>
+      <div class="panel-body" id="news-feed">
+        <div style="padding:24px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px">
+          Waiting for data...
+        </div>
+      </div>
+    </div>
+
+    <!-- Pattern performance -->
+    <div class="panel">
+      <div class="panel-header">
+        <span>Pattern Performance</span>
+        <span id="pattern-count">0 patterns</span>
+      </div>
+      <div class="panel-body" id="pattern-table">
+        <div style="padding:24px;text-align:center;color:var(--muted);font-family:var(--mono);font-size:11px">
+          Waiting for correlations...
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  AI FOREX INTELLIGENCE SYSTEM — PAPER TRADING MODE — NOT FINANCIAL ADVICE
+</footer>
+
+<script>
+const API = '';
+
+// ── Chart setup ──────────────────────────────────────────────
+const ctx = document.getElementById('sentiment-chart').getContext('2d');
+let sentimentChart = new Chart(ctx, {
+  type: 'bar',
+  data: { labels: [], datasets: [{
+    data: [],
+    backgroundColor: ctx => {
+      const v = ctx.raw;
+      if (v > 0.2)  return 'rgba(0,230,118,0.7)';
+      if (v < -0.2) return 'rgba(255,68,68,0.7)';
+      return 'rgba(80,96,112,0.5)';
+    },
+    borderWidth: 0,
+    borderRadius: 2,
+  }]},
+  options: {
+    responsive: true,
+    maintainAspectRatio: true,
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ` Sentiment: ${ctx.raw.toFixed(3)}` }
+    }},
+    scales: {
+      x: { display: false },
+      y: {
+        min: -1, max: 1,
+        grid:  { color: '#1e2329' },
+        ticks: { color: '#506070', font: { family: 'JetBrains Mono', size: 10 },
+                 callback: v => v.toFixed(1) }
+      }
+    }
+  }
+});
+
+// ── Ticker animation ─────────────────────────────────────────
+const tickers = {
+  eurusd: { price: 1.0850, pip: 0.0001 },
+  gbpusd: { price: 1.2650, pip: 0.0001 },
+  usdjpy: { price: 149.50, pip: 0.01   },
+  audusd: { price: 0.6550, pip: 0.0001 },
+  usdcad: { price: 1.3600, pip: 0.0001 },
+};
+
+setInterval(() => {
+  for (const [pair, data] of Object.entries(tickers)) {
+    const chg  = (Math.random() - 0.5) * data.pip * 3;
+    data.price = parseFloat((data.price + chg).toFixed(pair === 'usdjpy' ? 3 : 5));
+    const el   = document.getElementById(`t-${pair}`);
+    const cel  = document.getElementById(`c-${pair}`);
+    if (el) el.textContent = data.price.toFixed(pair === 'usdjpy' ? 3 : 5);
+    if (cel) {
+      const sign = chg >= 0 ? '+' : '';
+      cel.textContent = sign + chg.toFixed(pair === 'usdjpy' ? 2 : 5);
+      cel.className   = `tick-chg ${chg >= 0 ? 'pos' : 'neg'}`;
+    }
+  }
+}, 1200);
+
+// ── Data fetching ─────────────────────────────────────────────
+async function fetchAll() {
+  document.getElementById('spinner').parentElement.classList.add('refreshing');
+  try {
+    const [stats, news, patterns, predictions] = await Promise.all([
+      fetch(API + '/api/stats').then(r => r.json()).catch(() => null),
+      fetch(API + '/api/news/recent?limit=20').then(r => r.json()).catch(() => []),
+      fetch(API + '/api/correlations/summary').then(r => r.json()).catch(() => []),
+      fetch(API + '/api/predictions/recent?limit=1').then(r => r.json()).catch(() => []),
+    ]);
+
+    if (stats) renderStats(stats);
+    renderNews(news);
+    renderPatterns(patterns);
+    renderSentimentChart(news);
+    if (predictions && predictions.length > 0) renderSignal(predictions[0]);
+
+    document.getElementById('last-update').textContent =
+      new Date().toLocaleTimeString();
+  } catch (e) {
+    console.warn('Fetch error:', e);
+    // Show demo data when API unavailable
+    renderDemoData();
+  } finally {
+    document.getElementById('spinner').parentElement.classList.remove('refreshing');
+  }
+}
+
+function renderStats(s) {
+  document.getElementById('st-news').textContent    = (s.news_events  || 0).toLocaleString();
+  document.getElementById('st-candles').textContent = (s.candles      || 0).toLocaleString();
+  document.getElementById('st-corr').textContent    = (s.correlations || 0).toLocaleString();
+  document.getElementById('st-winrate').textContent = (s.win_rate     || 0).toFixed(1) + '%';
+  document.getElementById('st-trades').textContent  = (s.open_trades  || 0);
+}
+
+function renderNews(items) {
+  if (!items || items.length === 0) return;
+  document.getElementById('news-count').textContent = items.length + ' events';
+  const html = items.map(n => {
+    const score = parseFloat(n.sentiment_score || 0);
+    const pct   = Math.round(Math.abs(score) * 100);
+    const color = score > 0.1 ? '#00e676' : score < -0.1 ? '#ff4444' : '#506070';
+    const time  = n.timestamp ? new Date(n.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '--:--';
+    const imp   = (n.impact || 'Low').toLowerCase();
+    return `
+      <div class="news-item">
+        <span class="news-time">${time}</span>
+        <span class="news-headline" title="${n.headline}">${n.headline || 'N/A'}</span>
+        <span class="news-currency">
+          <div class="badge badge-${imp}">${n.impact || 'LOW'}</div>
+        </span>
+        <div style="display:flex;flex-direction:column;gap:3px;min-width:60px">
+          <div class="sentiment-bar">
+            <div class="sentiment-fill" style="width:${pct}%;background:${color};${score<0?'right:0':'left:0'}"></div>
+          </div>
+          <span style="font-family:var(--mono);font-size:10px;color:${color};text-align:right">
+            ${score >= 0 ? '+' : ''}${score.toFixed(3)}
+          </span>
+        </div>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('news-feed').innerHTML = html;
+}
+
+function renderPatterns(items) {
+  if (!items || items.length === 0) return;
+  document.getElementById('pattern-count').textContent = items.length + ' patterns';
+  const html = items.map(p => {
+    const rate = parseFloat(p.confirm_rate || 0);
+    const color = rate > 60 ? 'var(--green)' : rate > 40 ? 'var(--amber)' : 'var(--red)';
+    return `
+      <div class="pattern-row">
+        <span class="pattern-name">${p.candle_pattern || 'unknown'}</span>
+        <span style="font-family:var(--mono);font-size:11px;color:var(--muted)">${p.count || 0}x</span>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:${Math.min(rate,100)}%;background:${color}"></div>
+        </div>
+        <span class="confirm-rate" style="color:${color};text-align:right">${rate.toFixed(1)}%</span>
+      </div>
+    `;
+  }).join('');
+  document.getElementById('pattern-table').innerHTML = html;
+}
+
+function renderSentimentChart(news) {
+  if (!news || news.length === 0) return;
+  const reversed = [...news].reverse();
+  sentimentChart.data.labels   = reversed.map(n =>
+    n.timestamp ? new Date(n.timestamp).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : ''
+  );
+  sentimentChart.data.datasets[0].data = reversed.map(n => parseFloat(n.sentiment_score || 0));
+  sentimentChart.update('none');
+}
+
+function renderSignal(pred) {
+  if (!pred) return;
+  const action  = pred.decision || 'NO_TRADE';
+  const prob    = pred.probability || 0;
+  const el      = document.getElementById('signal-action');
+  el.textContent = action;
+  el.className   = 'signal-action ' +
+    (action === 'BUY' ? 'signal-buy' : action === 'SELL' ? 'signal-sell' : 'signal-none');
+
+  document.getElementById('signal-reason').textContent =
+    pred.headline ? pred.headline.substring(0, 80) + '...' : 'Latest prediction';
+
+  const cp = pred.class_probs || {};
+  const conf_pct = Math.round((cp.confirmation || 0) * 100);
+  const neut_pct = Math.round((cp.neutral      || 0) * 100);
+  const rej_pct  = Math.round((cp.rejection    || 0) * 100);
+
+  document.getElementById('pb-conf').style.width = conf_pct + '%';
+  document.getElementById('pv-conf').textContent = conf_pct + '%';
+  document.getElementById('pb-neut').style.width = neut_pct + '%';
+  document.getElementById('pv-neut').textContent = neut_pct + '%';
+  document.getElementById('pb-rej').style.width  = rej_pct  + '%';
+  document.getElementById('pv-rej').textContent  = rej_pct  + '%';
+}
+
+function renderDemoData() {
+  // Demo stats
+  renderStats({ news_events: 247, candles: 48320, correlations: 891, win_rate: 64.3, open_trades: 0 });
+
+  // Demo news
+  const demoNews = [
+    { headline: 'Fed holds rates steady, signals caution on cuts', timestamp: new Date().toISOString(), currency: 'USD', impact: 'High',   sentiment_score:  0.72 },
+    { headline: 'ECB inflation forecasts revised upward',          timestamp: new Date().toISOString(), currency: 'EUR', impact: 'High',   sentiment_score: -0.41 },
+    { headline: 'UK CPI beats expectations at 3.2%',              timestamp: new Date().toISOString(), currency: 'GBP', impact: 'Medium', sentiment_score:  0.55 },
+    { headline: 'Australia unemployment steady at 3.9%',          timestamp: new Date().toISOString(), currency: 'AUD', impact: 'Medium', sentiment_score:  0.12 },
+    { headline: 'USD/JPY near intervention levels, BOJ watching', timestamp: new Date().toISOString(), currency: 'JPY', impact: 'Medium', sentiment_score: -0.29 },
+    { headline: 'ISM manufacturing misses consensus',             timestamp: new Date().toISOString(), currency: 'USD', impact: 'Low',    sentiment_score: -0.38 },
+  ];
+  renderNews(demoNews);
+  renderSentimentChart(demoNews);
+
+  // Demo patterns
+  const demoPatterns = [
+    { candle_pattern: 'momentum_bullish',        count: 142, avg_pip_move: 38.2, confirm_rate: 71.8 },
+    { candle_pattern: 'bullish_engulfing',       count: 98,  avg_pip_move: 29.4, confirm_rate: 67.3 },
+    { candle_pattern: 'shooting_star_rejection', count: 87,  avg_pip_move: -24.1,confirm_rate: 62.1 },
+    { candle_pattern: 'wick_rejection_upper',    count: 76,  avg_pip_move: -18.7,confirm_rate: 55.3 },
+    { candle_pattern: 'doji',                    count: 64,  avg_pip_move: 5.2,  confirm_rate: 41.2 },
+    { candle_pattern: 'neutral_candle',          count: 58,  avg_pip_move: 8.9,  confirm_rate: 38.4 },
+  ];
+  renderPatterns(demoPatterns);
+
+  // Demo signal
+  renderSignal({
+    decision: 'BUY', probability: 0.76, confidence: 0.81,
+    headline: 'Fed holds rates steady, signals caution on cuts — bullish USD confirmation',
+    class_probs: { confirmation: 0.76, neutral: 0.15, rejection: 0.09 }
+  });
+}
+
+// ── Init & polling ────────────────────────────────────────────
+fetchAll();
+setInterval(fetchAll, 30000);  // refresh every 30s
+</script>
+</body>
+</html>
